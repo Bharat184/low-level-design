@@ -4,8 +4,6 @@
 class Manager {
     floor0 = floorPakingFactory(0);
     floor1 = floorPakingFactory(1);
-
-    
 }
 
 function floorPakingFactory(floor: number): ParkingLot {
