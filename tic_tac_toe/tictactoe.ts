@@ -1,3 +1,87 @@
+import { createInterface } from "node:readline";
+import { Game, Player, type BoardView } from "./game.ts";
+
+function display(board: BoardView): void {
+  for (let row = 0; row < board.size; row++) {
+    const cells = [];
+    for (let column = 0; column < board.size; column++) {
+      cells.push(board.getCell(row, column)?.symbol ?? "-");
+    }
+    console.log(cells.join(" | "));
+  }
+}
+
+export async function play(): Promise<void> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const lines = rl[Symbol.asyncIterator]();
+
+  async function ask(prompt: string): Promise<string | undefined> {
+    process.stdout.write(prompt);
+    const line = await lines.next();
+    return line.done ? undefined : line.value.trim();
+  }
+
+  async function readPlayer(number: number, takenSymbol?: string): Promise<Player | undefined> {
+    while (true) {
+      const name = await ask(`Player ${number} name: `);
+      if (name === undefined) return;
+      const symbol = await ask("Symbol (one character except '-'): ");
+      if (symbol === undefined) return;
+      if (symbol === takenSymbol) {
+        console.log("That symbol is taken.");
+        continue;
+      }
+      try {
+        return new Player(name, symbol);
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        console.log(error.message);
+      }
+    }
+  }
+
+  try {
+    const first = await readPlayer(1);
+    if (!first) return;
+    const second = await readPlayer(2, first.symbol);
+    if (!second) return;
+
+    const game = new Game(first, second);
+    const range = `0-${game.board.size - 1}`;
+    let state = game.state;
+    display(game.board);
+
+    while (state.status === "playing") {
+      const { name, symbol } = state.currentPlayer;
+      console.log(`${name} (${symbol}) to move`);
+      const row = await ask(`Row (${range}): `);
+      if (row === undefined) return;
+      const column = await ask(`Column (${range}): `);
+      if (column === undefined) return;
+      if (!/^\d+$/.test(row) || !/^\d+$/.test(column)) {
+        console.log("Enter whole numbers for both coordinates.");
+        continue;
+      }
+
+      try {
+        state = game.move(Number(row), Number(column));
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        console.log(error.message);
+        continue;
+      }
+      display(game.board);
+    }
+
+    console.log(state.status === "won" ? `${state.winner.name} Won!` : "Game Drawn!");
+  } finally {
+    rl.close();
+  }
+}
+
+if (import.meta.main) await play();
+
+/* Previous implementation (preserved for comparison)
 import readline from "readline";
 
 class Game {
@@ -232,3 +316,4 @@ class GameFactory {
 
 let gameObj: Game = (new GameFactory()).initialiseGame();
 gameObj.play()
+*/
