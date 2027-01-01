@@ -1,3 +1,8 @@
+import { play } from "./tictactoe.ts";
+
+await play();
+
+/* Previous implementation (preserved for comparison)
 import readline from "readline";
 
 class Game {
@@ -233,3 +238,4 @@ class GameFactory {
 
 let gameObj: Game = (new GameFactory()).initialiseGame();
 gameObj.play()
+*/
